@@ -15511,7 +15511,7 @@ function BeeSwarmSimulator(DATA){
             
             if(this.health<=0){
                 
-                this.isDead=30
+                this.isDead=60
                 player.extraInfo.mob_snail_health=1000
 
                 let g=Math.min(player.stats.stumpSnail++,4)
