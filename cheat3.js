@@ -1,6 +1,6 @@
 /*
   Fixed local-game cheat panel.
-  Load this AFTER game-with-puffshroom-cheats.js.
+  Load this AFTER game-with-puffshroom-cheats.js.jawojdojiwaodjsjdoiwjaosjdiojwioajsdowjaosjkdjwoiajsokjdliwja
 */
 (() => {
   'use strict';
@@ -426,15 +426,30 @@
     if(!allowed.includes(rarity)) throw new Error('Choose a valid Puffshroom rarity');
     const minimumLevel={puffshroom:1,rarePuffshroom:5,epicPuffshroom:9,legendaryPuffshroom:11,mythicPuffshroom:14}[rarity];
     level=Math.max(level,minimumLevel);
-    for(let i=0;i<count;i++){
-      const minX=Math.min(4,Math.max(0,info.width/2));
-      const minZ=Math.min(4,Math.max(0,info.length/2));
-      const maxX=Math.max(minX,info.width-minX-0.001);
-      const maxZ=Math.max(minZ,info.length-minZ-0.001);
-      const x=minX+Math.random()*(maxX-minX);
-      const z=minZ+Math.random()*(maxZ-minZ);
-      g.objects.mobs.push(new g.Puffshroom(field,x,z,300,level,rarity));
+    // Puffshroom coordinates must be INTEGER flower-grid indexes.
+    // The constructor indexes flowers[field][z][x] directly, so random
+    // decimal coordinates make it fail before the mob can be added.
+    const width=Math.floor(Number(info.width));
+    const length=Math.floor(Number(info.length));
+    if(!Number.isFinite(width)||!Number.isFinite(length)||width<1||length<1) {
+      throw new Error('The current field has invalid dimensions');
     }
+    if(!Array.isArray(g.objects?.mobs)) throw new Error('The game mob list is unavailable');
+    const grid=g.flowers[field];
+    if(!Array.isArray(grid)) throw new Error('The current field flower grid is unavailable');
+    const spawned=[];
+    for(let i=0;i<count;i++){
+      // Match the game's own natural-spawn placement (central 25%-75% area).
+      const x=Math.min(width-1,Math.max(0,Math.floor(width*(0.25+Math.random()*0.5))));
+      const z=Math.min(length-1,Math.max(0,Math.floor(length*(0.25+Math.random()*0.5))));
+      if(!grid[z] || !grid[z][x] || !Array.isArray(grid[z][x].puffshrooms)) {
+        throw new Error('Could not find a valid flower tile in the current field');
+      }
+      const puff=new g.Puffshroom(field,x,z,300,level,rarity);
+      g.objects.mobs.push(puff);
+      spawned.push(puff);
+    }
+    status(`Spawned ${spawned.length} ${rarity.replace('Puffshroom','').toLowerCase()||'common'} Puffshroom(s) in ${field}.`);
   });
 
   $('mc-force-reset').onclick=()=>{
